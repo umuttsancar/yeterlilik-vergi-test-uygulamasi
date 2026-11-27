@@ -12,7 +12,7 @@ header h1{font-size:16px;margin:0 0 4px}
 .bar{height:8px;background:#93a3d4;border-radius:4px;overflow:hidden}
 .bar i{display:block;height:100%;background:#22c55e;width:0}
 #sekmeler{display:flex;flex-wrap:wrap;gap:4px;padding:8px}
-#sekmeler button{min-width:44px;height:40px;border:1px solid #9ca3af;border-radius:8px;background:#fff;font-size:15px}
+#sekmeler button{min-width:44px;height:44px;border:1px solid #9ca3af;border-radius:8px;background:#fff;font-size:15px}
 #sekmeler button.aktif{background:#1e3a8a;color:#fff}
 #sekmeler button.bitti{border-color:#16a34a;box-shadow:inset 0 -4px 0 #16a34a}
 #sekmeler button.kismi{box-shadow:inset 0 -4px 0 #f59e0b}
@@ -20,20 +20,20 @@ main{padding:0 8px;max-width:720px;margin:auto}
 .soru{display:flex;align-items:center;gap:6px;background:#fff;border:2px solid #e5e7eb;border-radius:10px;padding:6px;margin:6px 0}
 .soru .no{width:34px;font-weight:700;text-align:center}
 .soru .siklar{display:flex;gap:6px;flex:1}
-.soru .siklar button{flex:1;height:52px;font-size:20px;border:2px solid #9ca3af;border-radius:10px;background:#f9fafb}
+.soru .siklar button{flex:1;height:54px;font-size:20px;border:2px solid #9ca3af;border-radius:10px;background:#f9fafb;touch-action:manipulation}
 .soru .siklar button.sec{background:#2563eb;color:#fff;border-color:#1d4ed8}
 .soru.dogru{background:#dcfce7;border-color:#16a34a}
 .soru.yanlis{background:#fee2e2;border-color:#dc2626}
 .soru.bos{background:#fef9c3;border-color:#eab308}
 .soru.bilinmiyor{background:#e5e7eb;border-color:#6b7280}
-.soru .not{font-size:12px;min-width:70px}
+.soru .not{font-size:12px;min-width:72px}
 .eylem{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
-.eylem button,.buyuk{padding:14px 18px;font-size:17px;border:0;border-radius:10px;background:#1e3a8a;color:#fff}
+.eylem button{padding:14px 18px;font-size:17px;border:0;border-radius:10px;background:#1e3a8a;color:#fff}
 .eylem .gri{background:#6b7280}.eylem .kirmizi{background:#b91c1c}.eylem .yesil{background:#15803d}
 .kutu{background:#fff;border-radius:10px;padding:10px;margin:8px 0;white-space:pre-wrap;font-size:14px}
 textarea{width:100%;height:120px}
 #rapor{font-family:ui-monospace,monospace}
-@media print{header,#sekmeler,.eylem,#testAlani,#ice{display:none!important}body{background:#fff}}
+@media print{header,#sekmeler,.eylem,#testAlani,#ice{display:none!important}body{background:#fff}#raporAlani .eylem{display:none!important}}
 </style>
 </head>
 <body>
@@ -42,10 +42,11 @@ textarea{width:100%;height:120px}
 <main>
   <div id="ice" class="kutu" hidden>
     <b>Cevap anahtarı yüklenmedi.</b> Aşağıya <code>cevap-anahtari.json</code> içeriğini yapıştırıp «Yükle»ye bas.
-    Biçim: <code>{"testler":[{"no":1,"sorular":[{"no":1,"cevap":"A"},{"no":2,"cevap":null}]}]}</code>
-    (<code>"sik":4</code> ya da <code>5</code> alanı isteğe bağlı; varsayılan 5 → A–E.)
+    Biçim: <code>{"testler":[{"no":1,"ad":"Test 1","sikler":["A","B","C","D","E"],"cevaplar":["B","D",null]}]}</code>
+    (okunamayan cevap = null)
     <textarea id="jsonKutu"></textarea>
     <div class="eylem"><button id="yukleBtn">Yükle</button></div>
+    <div id="hata" style="color:#b91c1c"></div>
   </div>
   <div id="testAlani"></div>
   <div class="eylem" id="altEylem" hidden>
@@ -60,113 +61,173 @@ textarea{width:100%;height:120px}
   </div>
 </main>
 <script>
-// Gömülü veri: cevap-anahtari.json içeriği buraya yapıştırılır. Boşsa uygulama yükleme kutusu gösterir.
+// Gömülü veri: cevap-anahtari.json içeriği buraya yapıştırılır. null ise yükleme kutusu gösterilir.
 const VERI = null;
 
-const LS = 'vergi-sb-v1';
-let veri = VERI || JSON.parse(localStorage.getItem(LS + '-veri') || 'null');
-let st = JSON.parse(localStorage.getItem(LS) || '{}'); // {"t1":{"3":"B"}}
-let aktif = 0, kontrolEdildi = {};
+const LS = 'vergi-sb-v2';
 const $ = id => document.getElementById(id);
-const kaydet = () => localStorage.setItem(LS, JSON.stringify(st));
 
-function harfler(t) { const n = t.sik || (veri && veri.sik) || 5; return 'ABCDEFGH'.slice(0, n).split(''); }
-function normCevap(c) { return (typeof c === 'string' && c.trim()) ? c.trim().toUpperCase() : null; }
+// Sıkı doğrulama: geçerliyse temizlenmiş kopyayı döndürür, değilse Error fırlatır.
+function dogrula(v) {
+  const hata = m => { throw new Error(m); };
+  if (!v || typeof v !== 'object' || !Array.isArray(v.testler)) hata('"testler" dizisi yok');
+  if (v.testler.length < 1 || v.testler.length > 200) hata('test sayısı 1–200 olmalı');
+  const gorulen = new Set();
+  const testler = v.testler.map((t, i) => {
+    const ad = 'testler[' + i + ']';
+    if (!t || typeof t !== 'object') hata(ad + ' nesne değil');
+    if (!Number.isInteger(t.no) || t.no < 1 || t.no > 9999) hata(ad + '.no tamsayı (1–9999) olmalı');
+    if (gorulen.has(t.no)) hata(ad + '.no yinelenmiş');
+    gorulen.add(t.no);
+    if (!Array.isArray(t.sikler) || t.sikler.length < 2 || t.sikler.length > 8 ||
+        !t.sikler.every(s => typeof s === 'string' && /^[A-H]$/.test(s)) || new Set(t.sikler).size !== t.sikler.length)
+      hata(ad + '.sikler 2–8 benzersiz harf (A–H) olmalı');
+    if (!Array.isArray(t.cevaplar) || t.cevaplar.length < 1 || t.cevaplar.length > 500) hata(ad + '.cevaplar 1–500 öğeli dizi olmalı');
+    const cevaplar = t.cevaplar.map((c, j) => {
+      if (c === null) return null;
+      if (typeof c !== 'string' || !t.sikler.includes(c.trim().toUpperCase())) hata(ad + '.cevaplar[' + j + '] geçersiz');
+      return c.trim().toUpperCase();
+    });
+    let adi = 'Test ' + t.no;
+    if (t.ad !== undefined && t.ad !== null) {
+      if (typeof t.ad !== 'string' || t.ad.length > 100) hata(ad + '.ad geçersiz');
+      adi = t.ad;
+    }
+    return {no: t.no, ad: adi, sikler: t.sikler.slice(), cevaplar};
+  });
+  return {testler};
+}
+
+function depodanOku(anahtar, varsayilan) {
+  try { const x = JSON.parse(localStorage.getItem(anahtar)); return x === null ? varsayilan : x; } catch { return varsayilan; }
+}
+
+let veri = null;
+try { veri = dogrula(VERI || depodanOku(LS + '-veri', null)); } catch { veri = null; }
+
+// Seçimler: {"t1":{"3":"B"}}; yalnızca geçerli soru/şık kalır.
+function secimleriTemizle(ham) {
+  const out = {};
+  if (!ham || typeof ham !== 'object' || !veri) return out;
+  for (const t of veri.testler) {
+    const o = ham['t' + t.no];
+    if (!o || typeof o !== 'object') continue;
+    const temiz = {};
+    for (let n = 1; n <= t.cevaplar.length; n++) {
+      const c = o[n];
+      if (typeof c === 'string' && t.sikler.includes(c)) temiz[n] = c;
+    }
+    if (Object.keys(temiz).length) out['t' + t.no] = temiz;
+  }
+  return out;
+}
+let st = secimleriTemizle(depodanOku(LS, {}));
+let aktif = 0;
+const kontrolEdildi = {};
+const kaydet = () => localStorage.setItem(LS, JSON.stringify(st));
 
 function degerlendir(t) {
   const sec = st['t' + t.no] || {};
-  const r = {dogru: 0, yanlis: [], bos: [], bilinmiyor: [], durum: {}};
-  for (const s of t.sorular) {
-    const k = normCevap(s.cevap), c = sec[s.no];
-    if (!c) { r.bos.push(s.no); r.durum[s.no] = 'bos'; }
-    if (!k) { r.bilinmiyor.push(s.no); if (c) r.durum[s.no] = 'bilinmiyor'; continue; }
-    if (!c) continue;
-    if (c === k) { r.dogru++; r.durum[s.no] = 'dogru'; }
-    else { r.yanlis.push(s.no); r.durum[s.no] = 'yanlis'; }
-  }
+  const r = {dogru: 0, yanlis: [], bos: [], bilinmiyor: [], durum: {}, bilinen: 0};
+  t.cevaplar.forEach((k, i) => {
+    const n = i + 1, c = sec[n];
+    if (k === null) { r.bilinmiyor.push(n); r.durum[n] = 'bilinmiyor'; return; }
+    r.bilinen++;
+    if (!c) { r.bos.push(n); r.durum[n] = 'bos'; }
+    else if (c === k) { r.dogru++; r.durum[n] = 'dogru'; }
+    else { r.yanlis.push(n); r.durum[n] = 'yanlis'; }
+  });
   return r;
 }
 
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
 function ciz() {
-  if (!veri || !veri.testler || !veri.testler.length) { $('ice').hidden = false; return; }
+  if (!veri) { $('ice').hidden = false; $('altEylem').hidden = true; $('testAlani').textContent = ''; return; }
   $('ice').hidden = true; $('altEylem').hidden = false;
   const T = veri.testler;
   let toplam = 0, cevaplanan = 0;
-  $('sekmeler').innerHTML = '';
+  $('sekmeler').textContent = '';
   T.forEach((t, i) => {
-    const sec = st['t' + t.no] || {}, n = Object.keys(sec).length;
-    toplam += t.sorular.length; cevaplanan += n;
-    const b = document.createElement('button');
-    b.textContent = t.no;
-    b.className = (i === aktif ? 'aktif ' : '') + (n === t.sorular.length ? 'bitti' : n ? 'kismi' : '');
+    const n = Object.keys(st['t' + t.no] || {}).length;
+    toplam += t.cevaplar.length; cevaplanan += n;
+    const b = el('button', (i === aktif ? 'aktif ' : '') + (n === t.cevaplar.length ? 'bitti' : n ? 'kismi' : ''), String(t.no));
     b.onclick = () => { aktif = i; ciz(); scrollTo(0, 0); };
     $('sekmeler').appendChild(b);
   });
-  $('ozet').textContent = `Test ${T[aktif].no}/${T.length} · ${cevaplanan}/${toplam} cevaplandı`;
+  $('ozet').textContent = `${T[aktif].ad} (${aktif + 1}/${T.length}) · ${cevaplanan}/${toplam} cevaplandı`;
   $('ilerleme').style.width = (toplam ? 100 * cevaplanan / toplam : 0) + '%';
   testCiz();
 }
 
 function testCiz() {
-  const t = veri.testler[aktif], sec = st['t' + t.no] || {}, ks = kontrolEdildi[t.no];
-  const hr = harfler(t), A = $('testAlani');
-  const ev = ks ? degerlendir(t) : null;
-  A.innerHTML = `<h2>Test ${t.no}</h2>`;
-  if (ks) {
-    const k = {};
-    t.sorular.forEach(s => k[s.no] = normCevap(s.cevap));
-    const satir = (ad, liste, doğruGoster) => liste.length ? `${ad}: ` + liste.map(n => doğruGoster ? `${n} (doğru: ${k[n] || 'anahtar okunamadı'})` : n).join(', ') + '\n' : '';
-    const kt = document.createElement('div'); kt.className = 'kutu';
-    kt.textContent = `Doğru: ${ev.dogru} · Yanlış: ${ev.yanlis.length} · Boş: ${ev.bos.length}\n` +
-      satir('Yanlış', ev.yanlis, true) + satir('Boş', ev.bos, true) +
-      (ev.bilinmiyor.length ? 'Anahtar okunamadı: ' + ev.bilinmiyor.join(', ') : '');
-    A.appendChild(kt);
+  const t = veri.testler[aktif], sec = st['t' + t.no] || {};
+  const ev = kontrolEdildi[t.no] ? degerlendir(t) : null;
+  const A = $('testAlani');
+  A.textContent = '';
+  A.appendChild(el('h2', '', t.ad));
+  if (ev) {
+    const dg = n => `${n} (doğru: ${t.cevaplar[n - 1]})`;
+    let s = `Doğru: ${ev.dogru} · Yanlış: ${ev.yanlis.length} · Boş: ${ev.bos.length}\n`;
+    s += 'Yanlış: ' + (ev.yanlis.length ? ev.yanlis.map(dg).join(', ') : '-') + '\n';
+    s += 'Boş: ' + (ev.bos.length ? ev.bos.map(dg).join(', ') : '-');
+    if (ev.bilinmiyor.length) s += '\nAnahtar okunamadı: ' + ev.bilinmiyor.join(', ');
+    A.appendChild(el('div', 'kutu', s));
   }
-  t.sorular.forEach(s => {
-    const d = document.createElement('div');
-    d.className = 'soru' + (ev && ev.durum[s.no] ? ' ' + ev.durum[s.no] : '');
-    d.innerHTML = `<div class="no">${s.no}</div><div class="siklar"></div><div class="not"></div>`;
-    hr.forEach(h => {
-      const b = document.createElement('button');
-      b.textContent = h; if (sec[s.no] === h) b.className = 'sec';
+  t.cevaplar.forEach((k, i) => {
+    const n = i + 1, d = el('div', 'soru' + (ev ? ' ' + ev.durum[n] : ''));
+    d.appendChild(el('div', 'no', String(n)));
+    const sk = el('div', 'siklar');
+    t.sikler.forEach(h => {
+      const b = el('button', sec[n] === h ? 'sec' : '', h);
+      b.type = 'button';
       b.onclick = () => {
         const o = st['t' + t.no] = st['t' + t.no] || {};
-        if (o[s.no] === h) delete o[s.no]; else o[s.no] = h; // aynı şıka tekrar bas = kaldır
+        if (o[n] === h) delete o[n]; else o[n] = h; // aynı şıka tekrar bas = kaldır
+        if (!Object.keys(o).length) delete st['t' + t.no];
         kaydet(); delete kontrolEdildi[t.no]; ciz();
       };
-      d.querySelector('.siklar').appendChild(b);
+      sk.appendChild(b);
     });
-    if (ev && !normCevap(s.cevap)) d.querySelector('.not').textContent = 'anahtar okunamadı';
-    else if (ev && (ev.durum[s.no] === 'yanlis' || ev.durum[s.no] === 'bos')) d.querySelector('.not').textContent = 'Doğru: ' + normCevap(s.cevap);
+    d.appendChild(sk);
+    let not = '';
+    if (ev && k === null) not = 'anahtar okunamadı';
+    else if (ev && (ev.durum[n] === 'yanlis' || ev.durum[n] === 'bos')) not = 'Doğru: ' + k;
+    d.appendChild(el('div', 'not', not));
     A.appendChild(d);
   });
-  const e = document.createElement('div'); e.className = 'eylem';
-  e.innerHTML = '<button id="kontrol">Kontrol et</button><button class="kirmizi" id="sifirla">Testi sıfırla</button>';
-  A.appendChild(e);
-  $('kontrol').onclick = () => { kontrolEdildi[t.no] = true; testCiz(); };
-  $('sifirla').onclick = () => {
-    if (confirm(`Test ${t.no} sıfırlansın mı?`)) { delete st['t' + t.no]; delete kontrolEdildi[t.no]; kaydet(); ciz(); }
+  const e = el('div', 'eylem');
+  const kb = el('button', '', 'Kontrol et'), sb = el('button', 'kirmizi', 'Testi sıfırla');
+  kb.id = 'kontrol'; sb.id = 'sifirla';
+  kb.onclick = () => { kontrolEdildi[t.no] = true; testCiz(); scrollTo(0, 0); };
+  sb.onclick = () => {
+    if (confirm(`${t.ad} sıfırlansın mı?`)) { delete st['t' + t.no]; delete kontrolEdildi[t.no]; kaydet(); ciz(); }
   };
+  e.append(kb, sb);
+  A.appendChild(e);
 }
 
 function raporUret() {
-  let G = 0, Y = 0, B = 0, BL = 0, satirlar = [];
-  for (const t of veri.testler) {
-    const r = degerlendir(t), k = {};
-    t.sorular.forEach(s => k[s.no] = normCevap(s.cevap));
-    const sayilabilir = t.sorular.length - r.bilinmiyor.length;
-    const yuz = sayilabilir ? Math.round(100 * r.dogru / sayilabilir) : 0;
-    G += r.dogru; Y += r.yanlis.length; B += r.bos.length; BL += r.bilinmiyor.length;
-    satirlar.push(`Test ${t.no}: Doğru ${r.dogru} · Yanlış ${r.yanlis.length} · Boş ${r.bos.length} · %${yuz}\n` +
-      `  Yanlış: ${r.yanlis.length ? r.yanlis.map(n => `${n} (doğru ${k[n]})`).join(', ') : '-'}\n` +
-      `  Boş: ${r.bos.length ? r.bos.map(n => k[n] ? `${n} (doğru ${k[n]})` : `${n} (anahtar okunamadı)`).join(', ') : '-'}` +
-      (r.bilinmiyor.length ? `\n  Anahtar okunamadı: ${r.bilinmiyor.join(', ')}` : ''));
-  }
-  const say = G + Y + B - veri.testler.reduce((a, t) => a + degerlendir(t).bos.filter(n => !normCevap(t.sorular.find(s => s.no === n).cevap)).length, 0);
-  const yuz = say ? Math.round(100 * G / say) : 0;
+  let G = 0, Y = 0, B = 0, BL = 0, BIL = 0;
+  const satirlar = veri.testler.map(t => {
+    const r = degerlendir(t);
+    G += r.dogru; Y += r.yanlis.length; B += r.bos.length; BL += r.bilinmiyor.length; BIL += r.bilinen;
+    const yuz = r.bilinen ? Math.round(100 * r.dogru / r.bilinen) : 0;
+    const dg = n => `${n} (doğru ${t.cevaplar[n - 1]})`;
+    return `${t.ad}: Doğru ${r.dogru} · Yanlış ${r.yanlis.length} · Boş ${r.bos.length} · %${yuz}\n` +
+      `  Yanlış: ${r.yanlis.length ? r.yanlis.map(dg).join(', ') : '-'}\n` +
+      `  Boş: ${r.bos.length ? r.bos.map(dg).join(', ') : '-'}` +
+      (r.bilinmiyor.length ? `\n  Anahtar okunamadı: ${r.bilinmiyor.join(', ')}` : '');
+  });
+  const yuz = BIL ? Math.round(100 * G / BIL) : 0;
   return `GENEL RAPOR (${new Date().toLocaleString('tr-TR')})\n` +
     `Doğru: ${G} · Yanlış: ${Y} · Boş: ${B} · Anahtarı okunamayan soru: ${BL}\n` +
-    `Başarı: %${yuz} (anahtarı bilinen sorular üzerinden)\n\n` + satirlar.join('\n\n');
+    `Başarı: %${yuz} (anahtarı bilinen ${BIL} soru üzerinden)\n\n` + satirlar.join('\n\n');
 }
 
 $('tamamla').onclick = () => { $('rapor').textContent = raporUret(); $('raporAlani').hidden = false; $('raporAlani').scrollIntoView(); };
@@ -174,17 +235,13 @@ $('kopyala').onclick = async () => {
   try { await navigator.clipboard.writeText($('rapor').textContent); alert('Kopyalandı'); }
   catch { const r = document.createRange(); r.selectNode($('rapor')); getSelection().removeAllRanges(); getSelection().addRange(r); document.execCommand('copy'); }
 };
-$('yazdir').onclick = () => {
-  const p = $('raporAlani'); document.querySelectorAll('main>*').forEach(x => x !== p && (x.dataset.g = x.hidden ? 1 : 0, x.hidden = true));
-  print();
-  document.querySelectorAll('main>*').forEach(x => { if (x !== p) x.hidden = x.dataset.g === '1'; });
-};
+$('yazdir').onclick = () => print();
 $('yukleBtn').onclick = () => {
   try {
-    const v = JSON.parse($('jsonKutu').value);
-    if (!v.testler || !v.testler.every(t => Array.isArray(t.sorular))) throw 0;
-    veri = v; localStorage.setItem(LS + '-veri', JSON.stringify(v)); ciz();
-  } catch { alert('Geçersiz JSON biçimi'); }
+    const v = dogrula(JSON.parse($('jsonKutu').value));
+    veri = v; aktif = 0; st = secimleriTemizle(st);
+    localStorage.setItem(LS + '-veri', JSON.stringify(v)); $('hata').textContent = ''; ciz();
+  } catch (e) { $('hata').textContent = 'Geçersiz veri: ' + e.message; }
 };
 ciz();
 </script>
@@ -192,20 +249,24 @@ ciz();
 </html>
 
 <!--
-# Rapor (Burak)
+# Rapor (Burak) – adım 2 (tur 1)
 ## Değişiklikler
-02-yazilimci.html: tek dosyalık uygulama. Test sekmeleri + ilerleme çubuğu, büyük şık düğmeleri (aynı şıka tekrar basınca seçim kalkar), localStorage kaydı, her testte Kontrol et / Testi sıfırla, en altta Tamamla (kopyalanabilir ve yazdırılabilir rapor). Anahtarı null olan sorular "anahtar okunamadı" diye işaretlenir ve başarı yüzdesine katılmaz.
+02-yazilimci-t1.html (02-yazilimci.html temel alındı):
+- Veri biçimi planla eşlendi: testler[].{no, ad?, sikler[], cevaplar[]}; soru no = dizi sırası+1; null = anahtar okunamadı.
+- dogrula(): sıkı doğrulama (tür, aralık, benzersiz no, şık harfleri A–H, cevap ∈ sikler); localStorage'daki veri ve seçimler de aynı süzgeçten geçer.
+- Tüm dinamik metin textContent / createElement ile yazılıyor; innerHTML kullanımı kalmadı.
+- Test başına sekme, büyük şık düğmeleri (54px; aynı şıka tekrar basınca seçim kalkar), localStorage (vergi-sb-v2).
+- Kontrol et: yanlış/boş numaralar doğru şıkla, satırlar renkli; Testi sıfırla (confirm'li); Tamamla: test test yanlış/boş, doğru/yanlış/boş sayıları, başarı % (yalnızca anahtarı bilinen sorular üzerinden), Kopyala/Yazdır.
 ## Nasıl çalıştırılır
-Dosyayı telefonda tarayıcıda aç. Veri: dosyadaki `const VERI = null;` satırına cevap-anahtari.json içeriğini yapıştır (ya da uygulamadaki yükleme kutusuna yapıştır; localStorage'a kaydolur). Beklenen biçim: {"testler":[{"no":1,"sorular":[{"no":1,"cevap":"A"}]}]}, isteğe bağlı "sik":4|5 (varsayılan 5).
+Dosyayı tarayıcıda aç. cevap-anahtari.json içeriğini ya yükleme kutusuna yapıştır ya da dosyadaki `const VERI = null;` yerine göm.
 ## Testler
-Test edilmedi. Bash izni reddedildi, kodu çalıştıramadım. Tarayıcıda da denenmedi. Veri olmadığı için gerçek testle doğrulama da yapılamadı.
+Test edilmedi: Bash izni reddedildi (don't ask modu), tarayıcı/headless çalıştırılamadı. Kod yalnızca okunarak gözden geçirildi.
 ## Bilinen eksikler
-- Adım 1 ENGEL: cevap-anahtari.json yok, bu yüzden gömülü veri boş. Cevap ya da soru sayısı uydurulmadı.
-- JSON biçimi varsayımdır; Veri Analisti'nin gerçek çıktısı farklıysa uyarlanmalı.
-- Google yeniden bağlanıp 01 adımı tekrarlanınca VERI gömülmeli.
+- Adım 1 (01-veri-analisti-t1.md) ENGEL: PDF 30 MB, drive_indir sınırı 25 MB. Atölyede cevap-anahtari.json yok; veri gömülmedi, hiçbir cevap uydurulmadı. Uygulama şimdilik yükleme kutusuyla açılır.
+- Kullanıcı PDF'i küçültüp/bölüp (en pratik: yalnızca cevap anahtarı sayfaları) yeniden yüklemeli; sonra 01 adımı tekrarlanıp veri gömülmeli ve headless test yapılmalı.
 -->
 
 ---
 DURUM: ENGEL
-OZET: Uygulama yazıldı ama cevap-anahtari.json olmadığı için gömülü veri boş (yükleme kutusu var); Bash reddedildiği için çalıştırılıp test edilemedi.
-SONRAKI: veri-analisti (Google yeniden bağlandıktan sonra 01 adımı tekrarlanmalı), sonra yazilimci veriyi gömmeli
+OZET: Uygulama sikler/cevaplar biçimine uyarlanıp güvenlik notlarıyla yazıldı ama cevap-anahtari.json olmadığı için veri gömülemedi ve Bash reddedildiği için test edilemedi.
+SONRAKI: veri-analisti (kullanıcı PDF'i 25 MB altına indirip/bölüp yükledikten sonra), sonra yazilimci
