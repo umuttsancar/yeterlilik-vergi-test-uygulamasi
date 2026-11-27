@@ -26,6 +26,7 @@ main{padding:0 8px;max-width:720px;margin:auto}
 .soru.yanlis{background:#fee2e2;border-color:#dc2626}
 .soru.bos{background:#fef9c3;border-color:#eab308}
 .soru.bilinmiyor{background:#e5e7eb;border-color:#6b7280}
+.soru.anahtaryok{border-style:dashed}
 .soru .not{font-size:12px;min-width:72px}
 .eylem{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 .eylem button{padding:14px 18px;font-size:17px;border:0;border-radius:10px;background:#1e3a8a;color:#fff}
@@ -41,7 +42,7 @@ textarea{width:100%;height:120px}
 <div id="sekmeler"></div>
 <main>
   <div id="ice" class="kutu" hidden>
-    <b>Cevap anahtarı yüklenmedi.</b> Aşağıya <code>cevap-anahtari.json</code> içeriğini yapıştırıp «Yükle»ye bas.
+    <b>Cevap anahtarı bulunamadı.</b> Aşağıya <code>cevap-anahtari.json</code> içeriğini yapıştırıp «Yükle»ye bas.
     Biçim: <code>{"testler":[{"no":1,"ad":"Test 1","sikler":["A","B","C","D","E"],"cevaplar":["B","D",null]}]}</code>
     (okunamayan cevap = null)
     <textarea id="jsonKutu"></textarea>
@@ -62,9 +63,9 @@ textarea{width:100%;height:120px}
 </main>
 <script>
 // Gömülü veri: cevap-anahtari.json içeriği buraya yapıştırılır. null ise yükleme kutusu gösterilir.
-const VERI = null;
+const VERI = {"testler":[{"no":1,"sikler":["A","B","C","D","E"],"cevaplar":["C","E","D","B","D","E","D","E","D","C"],"ad":"Test 1 – GVK (Gelirin Tanımı/Unsurları-Mükellefler)"},{"no":2,"sikler":["A","B","C","D","E"],"cevaplar":["C","E","A","C","C","D","D","C","B","B"],"ad":"Test 2 – Diplomat Muafiyeti / Serbest Meslek Kazançlarında İstisna / Genç Girişimcilerde "},{"no":3,"sikler":["A","B","C","D","E"],"cevaplar":["E","D","E","A","B","C","D","E","B","B"],"ad":"Test 3"},{"no":4,"sikler":["A","B","C","D","E"],"cevaplar":["E","B","D","E","B","A","E","A","D","A"],"ad":"Test 4"},{"no":5,"sikler":["A","B","C","D","E"],"cevaplar":["E","C","A","C","A","D","E","D","D","B"],"ad":"Test 5"},{"no":6,"sikler":["A","B","C","D","E"],"cevaplar":["E","C","A","D","A","A","D","B","D","E"],"ad":"Test 6"},{"no":7,"sikler":["A","B","C","D","E"],"cevaplar":["B","A","B","E","B","A","B","C","B","C"],"ad":"Test 7"},{"no":8,"sikler":["A","B","C","D","E"],"cevaplar":["C","A","C","B","E","A","E","A","D","D"],"ad":"Test 8"},{"no":9,"sikler":["A","B","C","D","E"],"cevaplar":["D","D","E","D","A","E","B","C","B","B"],"ad":"Test 9"},{"no":10,"sikler":["A","B","C","D","E"],"cevaplar":["E","B","B","D","A","D","A","D","B","B"],"ad":"Test 10"},{"no":11,"sikler":["A","B","C","D","E"],"cevaplar":["D","C","B","D","C","D","E","D","E","C"],"ad":"Test 11"},{"no":12,"sikler":["A","B","C","D","E"],"cevaplar":["B","C","E","A","E","C","A","A","C","E"],"ad":"Test 12"},{"no":13,"sikler":["A","B","C","D","E"],"cevaplar":["D","D","D","C","B","A","A","D","E","C"],"ad":"Test 13"},{"no":14,"sikler":["A","B","C","D","E"],"cevaplar":["B","B","C","C","B","B","C","B","B","B"],"ad":"Test 14"},{"no":15,"sikler":["A","B","C","D","E"],"cevaplar":["C","A","B","A","A","E","A","E","E","B"],"ad":"Test 15"},{"no":16,"sikler":["A","B","C","D","E"],"cevaplar":["E","B","D","E","A","A","D","E","A","B"],"ad":"Test 16"},{"no":17,"sikler":["A","B","C","D","E"],"cevaplar":["E","C","B","D","D","A","D","E","E","D"],"ad":"Test 17"},{"no":18,"sikler":["A","B","C","D","E"],"cevaplar":["B","D","B","A","D","B","A","A","C","D"],"ad":"Test 18"},{"no":19,"sikler":["A","B","C","D","E"],"cevaplar":["A","C","A","C","D","C","B","C","A","D"],"ad":"Test 19"},{"no":20,"sikler":["A","B","C","D","E"],"cevaplar":["E","A","D","A","A","E","D","A","B","A"],"ad":"Test 20"},{"no":21,"sikler":["A","B","C","D","E"],"cevaplar":["E","E","C","D","E","B","C","D","A","B"],"ad":"Test 21"},{"no":22,"sikler":["A","B","C","D","E"],"cevaplar":["D","E","D","B","E","D","B","E","A","D"],"ad":"Test 22"},{"no":23,"sikler":["A","B","C","D","E"],"cevaplar":["D","E","D","C","A","B","E","C","E","B"],"ad":"Test 23 – Kurumlar Vergisi Kanunu-Tamamı-1"},{"no":24,"sikler":["A","B","C","D","E"],"cevaplar":["D","C","D","A","D","C","E","B","D","A"],"ad":"Test 24 – Kanunun şümulü / Vergi kanunlarının uygulanması / Vergi dairesi / Vergi Mahremiy"},{"no":25,"sikler":["A","B","C","D","E"],"cevaplar":["C","C","A","B","C","E","C","D","D","C"],"ad":"Test 25"},{"no":26,"sikler":["A","B","C","D","E"],"cevaplar":["D","D","A","C","D","C","D","E","B","C"],"ad":"Test 26"},{"no":27,"sikler":["A","B","C","D","E"],"cevaplar":["E","B","E","D","E","A","A","B","D","A"],"ad":"Test 27"},{"no":28,"sikler":["A","B","C","D","E"],"cevaplar":["A","B","B","C","A","B","B","E","E","C"],"ad":"Test 28"},{"no":29,"sikler":["A","B","C","D","E"],"cevaplar":["A","B","D","E","C","A","D","E","A","E"],"ad":"Test 29"},{"no":30,"sikler":["A","B","C","D","E"],"cevaplar":["C","E","E","D","B","A","C","C","B","A"],"ad":"Test 30"},{"no":31,"sikler":["A","B","C","D","E"],"cevaplar":["A","C","A","A","E","C","A","E","C","B"],"ad":"Test 31"},{"no":32,"sikler":["A","B","C","D","E"],"cevaplar":["E","E","A","B","B","C","A","B","D","B"],"ad":"Test 32"},{"no":33,"sikler":["A","B","C","D","E"],"cevaplar":["A","D","B","D","C","E","B","C","A","E"],"ad":"Test 33"},{"no":34,"sikler":["A","B","C","D","E"],"cevaplar":["B","A","C","A","A","C","B","A","D","C"],"ad":"Test 34"},{"no":35,"sikler":["A","B","C","D","E"],"cevaplar":["A","E","B","B","C","D","E","C","A","A"],"ad":"Test 35"},{"no":36,"sikler":["A","B","C","D","E"],"cevaplar":["E","C","C","C","D","D","C","C","B","A"],"ad":"Test 36"},{"no":37,"sikler":["A","B","C","D","E"],"cevaplar":["A","C","B","A","D","B","C","D","D","A"],"ad":"Test 37"},{"no":38,"sikler":["A","B","C","D","E"],"cevaplar":["A","C","D","A","E","E","A","B","D","B"],"ad":"Test 38"},{"no":39,"sikler":["A","B","C","D","E"],"cevaplar":["C","C","A","C","A","B","D","C","E","A"],"ad":"Test 39"},{"no":40,"sikler":["A","B","C","D","E"],"cevaplar":["C","E","A","C","E","D","A","D","E","A"],"ad":"Test 40"},{"no":41,"sikler":["A","B","C","D","E"],"cevaplar":["C","A","A","E","B","C","E","D","D","E"],"ad":"Test 41"},{"no":42,"sikler":["A","B","C","D","E"],"cevaplar":["E","C","C","A","D","B","B","A","B","A"],"ad":"Test 42"},{"no":43,"sikler":["A","B","C","D","E"],"cevaplar":["A","E","A","C","E","E","C","E","A","E"],"ad":"Test 43"},{"no":44,"sikler":["A","B","C","D","E"],"cevaplar":["C","A","D","A","B","B","B","C","E","E"],"ad":"Test 44"},{"no":45,"sikler":["A","B","C","D","E"],"cevaplar":["B","E","A","B","A","B","D","B","C","B"],"ad":"Test 45"},{"no":46,"sikler":["A","B","C","D","E"],"cevaplar":["B","C","D","A","E","A","D","C","A","B"],"ad":"Test 46"},{"no":47,"sikler":["A","B","C","D","E"],"cevaplar":["D","D","D","C","E","C","D","A","C","E"],"ad":"Test 47"},{"no":48,"sikler":["A","B","C","D","E"],"cevaplar":["C","D","C","C","A","E","B","E","D","B"],"ad":"Test 48 – Cebren tahsil ve şekilleri / Ödeme emri / Ödeme emrine itiraz / Mal bildirimi / "},{"no":49,"sikler":["A","B","C","D","E"],"cevaplar":["A","E","C","E","B","B","E","C","E","C"],"ad":"Test 49 – Borçlu elinde haciz edilen mallara karşı istihkak iddiaları / Kısmen haczedilebi"},{"no":50,"sikler":["A","B","C","D","E"],"cevaplar":["B","D","D","B","B","A","E","D","B","A"],"ad":"Test 50 – Özel Tüketim Vergisi / Veraset ve İntikal Vergisi / Damga Vergisi"}]};
 
-const LS = 'vergi-sb-v2';
+const LS = 'vergi-sb-v3';
 const $ = id => document.getElementById(id);
 
 // Sıkı doğrulama: geçerliyse temizlenmiş kopyayı döndürür, değilse Error fırlatır.
@@ -176,13 +177,14 @@ function testCiz() {
     let s = `Doğru: ${ev.dogru} · Yanlış: ${ev.yanlis.length} · Boş: ${ev.bos.length}\n`;
     s += 'Yanlış: ' + (ev.yanlis.length ? ev.yanlis.map(dg).join(', ') : '-') + '\n';
     s += 'Boş: ' + (ev.bos.length ? ev.bos.map(dg).join(', ') : '-');
-    if (ev.bilinmiyor.length) s += '\nAnahtar okunamadı: ' + ev.bilinmiyor.join(', ');
+    if (ev.bilinmiyor.length) s += '\nAnahtar yok: ' + ev.bilinmiyor.join(', ');
     A.appendChild(el('div', 'kutu', s));
   }
   t.cevaplar.forEach((k, i) => {
     const n = i + 1, d = el('div', 'soru' + (ev ? ' ' + ev.durum[n] : ''));
     d.appendChild(el('div', 'no', String(n)));
     const sk = el('div', 'siklar');
+    if (k === null) d.classList.add('anahtaryok');
     t.sikler.forEach(h => {
       const b = el('button', sec[n] === h ? 'sec' : '', h);
       b.type = 'button';
@@ -195,9 +197,8 @@ function testCiz() {
       sk.appendChild(b);
     });
     d.appendChild(sk);
-    let not = '';
-    if (ev && k === null) not = 'anahtar okunamadı';
-    else if (ev && (ev.durum[n] === 'yanlis' || ev.durum[n] === 'bos')) not = 'Doğru: ' + k;
+    let not = k === null ? 'anahtar yok' : '';
+    if (ev && (ev.durum[n] === 'yanlis' || ev.durum[n] === 'bos')) not = 'Doğru: ' + k;
     d.appendChild(el('div', 'not', not));
     A.appendChild(d);
   });
@@ -222,11 +223,11 @@ function raporUret() {
     return `${t.ad}: Doğru ${r.dogru} · Yanlış ${r.yanlis.length} · Boş ${r.bos.length} · %${yuz}\n` +
       `  Yanlış: ${r.yanlis.length ? r.yanlis.map(dg).join(', ') : '-'}\n` +
       `  Boş: ${r.bos.length ? r.bos.map(dg).join(', ') : '-'}` +
-      (r.bilinmiyor.length ? `\n  Anahtar okunamadı: ${r.bilinmiyor.join(', ')}` : '');
+      (r.bilinmiyor.length ? `\n  Anahtar yok: ${r.bilinmiyor.join(', ')}` : '');
   });
   const yuz = BIL ? Math.round(100 * G / BIL) : 0;
   return `GENEL RAPOR (${new Date().toLocaleString('tr-TR')})\n` +
-    `Doğru: ${G} · Yanlış: ${Y} · Boş: ${B} · Anahtarı okunamayan soru: ${BL}\n` +
+    `Doğru: ${G} · Yanlış: ${Y} · Boş: ${B} · Anahtarı olmayan soru: ${BL}\n` +
     `Başarı: %${yuz} (anahtarı bilinen ${BIL} soru üzerinden)\n\n` + satirlar.join('\n\n');
 }
 
@@ -248,25 +249,27 @@ ciz();
 </body>
 </html>
 
+
+
 <!--
-# Rapor (Burak) – adım 2 (tur 1)
+# Veri gömülü, çevrimdışı test uygulaması (tur 2)
 ## Değişiklikler
-02-yazilimci-t1.html (02-yazilimci.html temel alındı):
-- Veri biçimi planla eşlendi: testler[].{no, ad?, sikler[], cevaplar[]}; soru no = dizi sırası+1; null = anahtar okunamadı.
-- dogrula(): sıkı doğrulama (tür, aralık, benzersiz no, şık harfleri A–H, cevap ∈ sikler); localStorage'daki veri ve seçimler de aynı süzgeçten geçer.
-- Tüm dinamik metin textContent / createElement ile yazılıyor; innerHTML kullanımı kalmadı.
-- Test başına sekme, büyük şık düğmeleri (54px; aynı şıka tekrar basınca seçim kalkar), localStorage (vergi-sb-v2).
-- Kontrol et: yanlış/boş numaralar doğru şıkla, satırlar renkli; Testi sıfırla (confirm'li); Tamamla: test test yanlış/boş, doğru/yanlış/boş sayıları, başarı % (yalnızca anahtarı bilinen sorular üzerinden), Kopyala/Yazdır.
+- 02-yazilimci-t2.html: 02-yazilimci-t1.html temel alındı; atolyedeki cevap-anahtari.json (50 test x 10 soru, A–E) VERI sabitine gömüldü (derle.py ile). Dış bağlantı yok; tek dosya, çevrimdışı çalışır.
+- Test adı varsa "Test N – ad" (ad 80 karaktere kısaltıldı), yoksa "Test N". Metinler textContent ile yazılır.
+- Cevabı null olan soru "anahtar yok" diye işaretlenir (kesik çerçeve, kontrol/raporda doğru-yanlış sayılmaz). Mevcut veride null yok.
+- localStorage anahtarı vergi-sb-v3. Yükleme kutusu yalnızca gömülü veri yoksa görünür.
 ## Nasıl çalıştırılır
-Dosyayı tarayıcıda aç. cevap-anahtari.json içeriğini ya yükleme kutusuna yapıştır ya da dosyadaki `const VERI = null;` yerine göm.
+Dosyayı tarayıcıda aç (telefonda da). Üstteki 1–50 düğmeleri testleri açar; şıka bas, tekrar basınca seçim kalkar. «Kontrol et» o testin yanlış/boş sorularını doğru şıkla gösterir; «Tamamla» (sayfa altı) test test rapor üretir; «Kopyala» ile rapor panoya alınır.
 ## Testler
-Test edilmedi: Bash izni reddedildi (don't ask modu), tarayıcı/headless çalıştırılamadı. Kod yalnızca okunarak gözden geçirildi.
+Headless Chromium (file://, 400 px geniş pencere) içinde test.js: 22 kontrol, 22 geçti, 0 kaldı. Kapsam: 50 test/500 cevap gömülü, 50 sekme, şık düğmeleri >=44 px, seçim kaydı ve localStorage'dan geri okuma, Kontrol et (yanlış/boş/renkler), tekrar basınca kaldırma, null için "anahtar yok", Tamamla raporu (50 test bölümü). Gerçek telefonda ve sayfa yenilemesiyle (tam yeniden yükleme) denenmedi; yenileme yerine kayıt fonksiyonu geri okundu.
 ## Bilinen eksikler
-- Adım 1 (01-veri-analisti-t1.md) ENGEL: PDF 30 MB, drive_indir sınırı 25 MB. Atölyede cevap-anahtari.json yok; veri gömülmedi, hiçbir cevap uydurulmadı. Uygulama şimdilik yükleme kutusuyla açılır.
-- Kullanıcı PDF'i küçültüp/bölüp (en pratik: yalnızca cevap anahtarı sayfaları) yeniden yüklemeli; sonra 01 adımı tekrarlanıp veri gömülmeli ve headless test yapılmalı.
+- Cevap anahtarı Veri Analisti tarafından elle okundu (OCR yok); yalnızca 5 test içerik uyumuyla örneklendi. 104–105. sayfalarla tam karşılaştırma yapılmadı.
+- Soru metinleri uygulamada yok (istenmedi, telif). Kullanıcı kitaptan okuyup şık işaretler.
+- Rapor, hiç çözülmemiş testleri de "Boş" olarak listeler; uzun test adları kısaltılmış olabilir.
+- Veri gömülü sürüm GitHub'a/herkese açık siteye YÜKLENMEDİ.
 -->
 
 ---
-DURUM: ENGEL
-OZET: Uygulama sikler/cevaplar biçimine uyarlanıp güvenlik notlarıyla yazıldı ama cevap-anahtari.json olmadığı için veri gömülemedi ve Bash reddedildiği için test edilemedi.
-SONRAKI: veri-analisti (kullanıcı PDF'i 25 MB altına indirip/bölüp yükledikten sonra), sonra yazilimci
+DURUM: TAMAM
+OZET: 50 testin (500 cevap) anahtarı tek dosyalık çevrimdışı HTML'e gömüldü; headless Chromium'da 22/22 kontrol geçti, hiçbir yere yüklenmedi.
+SONRAKI: kontrolcu (anahtarı PDF s.104–105 ile karşılaştırsın)
